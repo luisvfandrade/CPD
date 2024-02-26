@@ -1,0 +1,8 @@
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/CMakeFiles/edit_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/CMakeFiles/rebuild_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/src/CMakeFiles/main.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/src/CMakeFiles/edit_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/src/CMakeFiles/rebuild_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/src/board/CMakeFiles/board.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/src/board/CMakeFiles/edit_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/build/src/board/CMakeFiles/rebuild_cache.dir

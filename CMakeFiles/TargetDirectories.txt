@@ -1,0 +1,5 @@
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/CMakeFiles/main.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/CMakeFiles/edit_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/CMakeFiles/rebuild_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/src/CMakeFiles/edit_cache.dir
+C:/Users/Francisco Quinteiro/Documents/Mestrado/2Semestre/CPD/project/serial/src/CMakeFiles/rebuild_cache.dir
