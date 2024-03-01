@@ -5,5 +5,5 @@ add_subdirectory(board)
 
 find_package(OpenMP REQUIRED)
 
-add_executable(main main.cpp)
-target_link_libraries(main PRIVATE board OpenMP::OpenMP_CXX)
+add_executable(life3d main.cpp)
+target_link_libraries(life3d PRIVATE board OpenMP::OpenMP_CXX)

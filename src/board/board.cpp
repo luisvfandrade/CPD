@@ -2,6 +2,7 @@
 #include "board/world_gen.h"
 #include <iostream>
 #include <string>
+#include <cstring>
 #include <array>
 #include <omp.h>
 #include <iomanip>
@@ -24,14 +25,14 @@ Board::~Board(){
     free_initial_grid(_cells_per_side, prev_grid);
 };
 
-void Board::simulate(size_t &generation){
+void Board::simulate(std::uint64_t generation){
     speciesInfo generation_records[9] ={{0,generation},{0,generation},{0,generation},
                                         {0,generation},{0,generation},{0,generation},
                                         {0,generation},{0,generation},{0,generation}};
     
-    for(std::int32_t x = 0; x < _cells_per_side; x++)
-        for(std::int32_t y = (_cells_per_side - 1); y >= 0; y--)
-            for(std::int32_t z = 0; z < _cells_per_side; z++){
+    for(int x = 0; x < _cells_per_side; x++)
+        for(int y = (_cells_per_side - 1); y >= 0; y--)
+            for(int z = 0; z < _cells_per_side; z++){
                 int counter = 0;
                 int flag = 0;
                 int cell = grid[x][y][z];
@@ -42,7 +43,7 @@ void Board::simulate(size_t &generation){
                             counter = (int) grid[(x+1)%_cells_per_side][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side] != 0 ? counter + 1 : counter;
                             counter = (int) grid[(x-1+_cells_per_side) % _cells_per_side][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side] != 0 ? counter + 1 : counter;
                             
-                            if(!(x == x && dy == 0 && dz == 0))
+                            if(!(dy == 0 && dz == 0))
                                 counter = (int) grid[x][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side] != 0 ? counter + 1 : counter;
                             if(counter > 13){
                                 prev_grid[x][y][z] = 0;
@@ -69,7 +70,7 @@ void Board::simulate(size_t &generation){
                                 counter++;
                                 species_dominance[neighbor_bellow-1]++;
                             }
-                            if(!(x == x && dy == 0 && dz == 0)){
+                            if(!(dy == 0 && dz == 0)){
                                 int current_layer = (int) grid[x][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side];
                                 if(current_layer != 0){
                                     counter++;
@@ -84,7 +85,7 @@ void Board::simulate(size_t &generation){
                     if(counter >= 7 && flag == 0){
                         int max_value = species_dominance[0];
                         int maxIndex = 1;
-                        for(size_t i = 1; i < 9; i++){
+                        for(int i = 1; i < 9; i++){
                             if(species_dominance[i] > max_value || (species_dominance[i] == max_value && i < maxIndex)){
                                 max_value = species_dominance[i];
                                 maxIndex = i+1;
@@ -94,6 +95,7 @@ void Board::simulate(size_t &generation){
                     }
                 }
             }
+
 
     for(int i = 0; i < _cells_per_side; i++){
         for(int j = 0; j < _cells_per_side; j++){

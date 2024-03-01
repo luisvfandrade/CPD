@@ -3,8 +3,8 @@ project(Test CXX)
 
 include(CheckCXXCompilerFlag)
 
-check_cxx_compiler_flag("/std:c++17" HAS_CXX17_FLAG)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -pedantic")
+check_cxx_compiler_flag(-std=c++17 HAS_CXX17_FLAG)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -pedantic -O2")
 
 
 if(HAS_CXX17_FLAG)

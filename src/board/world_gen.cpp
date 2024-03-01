@@ -17,7 +17,7 @@ float r4_uni() {
 }
 
 char ***gen_initial_grid(std::uint32_t N, float density, std::int32_t input_seed) {
-    int x, y, z;
+    std::uint32_t x, y, z;
 
     char ***grid = (char ***) malloc(N * sizeof(char **));
     if (grid == NULL) {
@@ -32,13 +32,12 @@ char ***gen_initial_grid(std::uint32_t N, float density, std::int32_t input_seed
         }
         grid[x][0] = (char *) calloc(N * N, sizeof(char));
         if (grid[x][0] == NULL) {
-            cerr << strerror(errno) << endl;
+            cerr << "Failed to allocate grid row content" << endl;
             exit(1);
         }
         for (y = 1; y < N; y++)
             grid[x][y] = grid[x][0] + y * N;
     }
-    int counter = 0;
     init_r4uni(input_seed);
     for (x = 0; x < N; x++)
         for (y = 0; y < N; y++)
@@ -52,7 +51,7 @@ char ***gen_initial_grid(std::uint32_t N, float density, std::int32_t input_seed
 }
 
 void free_initial_grid(std::uint32_t N, char ***grid) {
-    for (int i = 0; i < N; i++) {
+    for (std::uint32_t i = 0; i < N; i++) {
         free(grid[i][0]);
         free(grid[i]);
     }

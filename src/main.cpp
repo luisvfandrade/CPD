@@ -3,6 +3,7 @@
 #include <string>
 #include <cstdint>
 #include <omp.h>
+#include "board/world_gen.h"
 #include "board/board.h"
 #include <iomanip>
 #include <unordered_map>
@@ -33,7 +34,7 @@ int main(int argc, char** argv){
     }
     exec_time += omp_get_wtime();
     std::cerr << std::fixed << std::setprecision(1) << exec_time << "s" << std::endl;
-
+//
     b.print_records();
     return 0;
 }
