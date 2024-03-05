@@ -8,103 +8,127 @@
 #include <iomanip>
 #include <unordered_map>
 
-typedef std::pair<int, std::size_t> map_entry;
-
-Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed)
-    : _cells_per_side(cells_per_side), _density_pop(density_pop), records{
-        {0,0},{0,0},{0,0},
-        {0,0},{0,0},{0,0},
-        {0,0},{0,0},{0,0}
-    }, offsets{-1,0,1}{
+Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed): 
+_cells_per_side(cells_per_side), 
+_density_pop(density_pop), 
+records {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}} {
     grid = gen_initial_grid(_cells_per_side, _density_pop, seed);
     prev_grid = gen_initial_grid(_cells_per_side, _density_pop, seed);
 };
 
-Board::~Board(){
+Board::~Board() {
     free_initial_grid(_cells_per_side, grid);
     free_initial_grid(_cells_per_side, prev_grid);
 };
 
-void Board::simulate(std::uint64_t generation){
-    speciesInfo generation_records[9] ={{0,generation},{0,generation},{0,generation},
-                                        {0,generation},{0,generation},{0,generation},
-                                        {0,generation},{0,generation},{0,generation}};
+void Board::simulate(std::uint64_t generation) {
+    // Counts the number of each species in the current generation.
+    speciesInfo generation_records[9] = {{0, generation}, {0, generation}, {0, generation},
+                                        {0, generation}, {0, generation}, {0, generation},
+                                        {0, generation}, {0, generation}, {0, generation}};
     
-    for(int x = 0; x < _cells_per_side; x++)
-        for(int y = (_cells_per_side - 1); y >= 0; y--)
-            for(int z = 0; z < _cells_per_side; z++){
-                int counter = 0;
-                int flag = 0;
-                int cell = grid[x][y][z];
-                if (cell != 0){
-                    generation_records[prev_grid[x][y][z]-1].maxNumber++;
-                    for(int dy = -1; dy <= 1 && flag == 0; dy++)
-                        for(int dz = -1; dz <= 1 && flag == 0; dz++){
-                            counter = (int) grid[(x+1)%_cells_per_side][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side] != 0 ? counter + 1 : counter;
-                            counter = (int) grid[(x-1+_cells_per_side) % _cells_per_side][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side] != 0 ? counter + 1 : counter;
+    // For each generation, iterate through every position of the cube.
+    for (int x = 0; x < _cells_per_side; x++) {
+        for (int y = (_cells_per_side - 1); y >= 0; y--) {
+            for (int z = 0; z < _cells_per_side; z++) {
+                int neighbor_counter = 0; // Counts the number of live neighboring cells.
+                bool break_flag = false; // Serves as a break for the nested loops, while iterating through the neighbors.
+                int cell = prev_grid[x][y][z];
+
+                // Case where the cell is alive.
+                if (cell != 0) {
+                    generation_records[cell - 1].maxNumber++;
+
+                    // For each position of the cube, iterate through its neighbors.
+                    for (int dy = -1; dy <= 1 && !break_flag; dy++) {
+                        for (int dz = -1; dz <= 1 && !break_flag; dz++) {
+                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
+                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
+                            int ny = (y + dy + _cells_per_side) % _cells_per_side;
+                            int nz = (z + dz + _cells_per_side) % _cells_per_side;
+
+                            // Only count if each neighbor is alive.
+                            neighbor_counter = (int) prev_grid[nx1][ny][nz] != 0 ? neighbor_counter + 1 : neighbor_counter; // Above layer.
+                            neighbor_counter = (int) prev_grid[nx2][ny][nz] != 0 ? neighbor_counter + 1 : neighbor_counter; // Below Layer.
+                            if (!(dy == 0 && dz == 0)) neighbor_counter = (int) prev_grid[x][ny][nz] != 0 ? neighbor_counter + 1 : neighbor_counter; // Current layer.
                             
-                            if(!(dy == 0 && dz == 0))
-                                counter = (int) grid[x][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side] != 0 ? counter + 1 : counter;
-                            if(counter > 13){
-                                prev_grid[x][y][z] = 0;
-                                flag = 1;
+                            // Live cell dies.
+                            if (neighbor_counter > 13) {
+                                cell = 0;
+                                break_flag = true;
                                 break;
                             }
                         }
-                    if (counter <= 4){
-                        prev_grid[x][y][z] = 0;
                     }
+                    // Live cell dies.
+                    if (neighbor_counter <= 4) cell = 0;
+                }
+                // Case where the cell is dead.
+                else {
+                    int species_dominance[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; // Counts the number of each neighboring species, to determine the dominant.
 
+                    // For each position of the cube, iterate through its neighbors.
+                    for (int dy = -1; dy <= 1 && !break_flag; dy++) {
+                        for (int dz = -1; dz <= 1 && !break_flag; dz++) {
+                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
+                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
+                            int ny = (y + dy + _cells_per_side) % _cells_per_side;
+                            int nz = (z + dz + _cells_per_side) % _cells_per_side;
 
-                }else{
-                    int species_dominance[9] = {0,0,0,0,0,0,0,0,0};
-                    for(int dy = -1; dy <= 1 && flag == 0; dy++)
-                        for(int dz = -1; dz <= 1 && flag == 0; dz++){
-                            int neighbor_above = (int) grid[(x+1)%_cells_per_side][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side];
-                            int neighbor_bellow = (int) grid[(x-1+_cells_per_side) % _cells_per_side][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side];
-                            if(neighbor_above != 0){
-                                counter++;
+                            int neighbor_above = (int) prev_grid[nx1][ny][nz];
+                            // Only count if the neighbor is alive.
+                            if (neighbor_above != 0) {
+                                neighbor_counter++;
                                 species_dominance[neighbor_above-1]++;
                             }
-                            if(neighbor_bellow != 0){
-                                counter++;
+
+                            int neighbor_bellow = (int) prev_grid[nx2][ny][nz];
+                            // Only count if the neighbor is alive.
+                            if (neighbor_bellow != 0) {
+                                neighbor_counter++;
                                 species_dominance[neighbor_bellow-1]++;
                             }
-                            if(!(dy == 0 && dz == 0)){
-                                int current_layer = (int) grid[x][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side];
-                                if(current_layer != 0){
-                                    counter++;
+                        
+                            if (!(dy == 0 && dz == 0)) {
+                                int current_layer = (int) prev_grid[x][ny][nz];
+                                // Only count if the neighbor is alive.
+                                if (current_layer != 0) {
+                                    neighbor_counter++;
                                     species_dominance[current_layer-1]++;
                                 }
                             }
-                            if(counter > 10){
-                                flag = 1;
+                            
+                            // Dead cell remains dead.
+                            if (neighbor_counter > 10) {
+                                break_flag = true;
                                 break;
                             }
+                        }
                     }
-                    if(counter >= 7 && flag == 0){
+
+                    // Dead cell becomes alive.
+                    if (neighbor_counter >= 7 && neighbor_counter <= 10) {
                         int max_value = species_dominance[0];
                         int maxIndex = 1;
-                        for(int i = 1; i < 9; i++){
-                            if(species_dominance[i] > max_value || (species_dominance[i] == max_value && i < maxIndex)){
+                        for (int i = 1; i < 9; i++) {
+                            if (species_dominance[i] > max_value || (species_dominance[i] == max_value && i < maxIndex)) {
                                 max_value = species_dominance[i];
                                 maxIndex = i+1;
                             }
                         }
-                        prev_grid[x][y][z] = maxIndex;
+                        cell = maxIndex;
                     }
                 }
+
+                // Update the value of the cell, according to the rules.
+                grid[x][y][z] = cell;
             }
-
-
-    /* for(int i = 0; i < _cells_per_side; i++){
-        for(int j = 0; j < _cells_per_side; j++){
-            std::memcpy(grid[i][j], prev_grid[i][j], _cells_per_side * sizeof(char));
         }
-    } */
+    }
 
-    for(size_t i = 0; i < 9; i++){
-        if (generation_records[i].maxNumber > records[i].maxNumber){
+    // Update records.
+    for (size_t i = 0; i < 9; i++) {
+        if (generation_records[i].maxNumber > records[i].maxNumber) {
             records[i] = {generation_records[i].maxNumber, generation_records[i].generation};
         }
     }
@@ -115,8 +139,8 @@ void Board::simulate(std::uint64_t generation){
     prev_grid = aux_grid;
 }
 
-void Board::print_records(){
-    for(size_t i = 0; i < 9; i++){
+void Board::print_records() {
+    for (size_t i = 0; i < 9; i++) {
         std::cout << std::to_string(i+1) << " " << std::to_string(records[i].maxNumber) << " " << std::to_string(records[i].generation) << std::endl;
     }
 }
