@@ -97,17 +97,22 @@ void Board::simulate(std::uint64_t generation){
             }
 
 
-    for(int i = 0; i < _cells_per_side; i++){
+    /* for(int i = 0; i < _cells_per_side; i++){
         for(int j = 0; j < _cells_per_side; j++){
             std::memcpy(grid[i][j], prev_grid[i][j], _cells_per_side * sizeof(char));
         }
-    }
+    } */
 
     for(size_t i = 0; i < 9; i++){
         if (generation_records[i].maxNumber > records[i].maxNumber){
             records[i] = {generation_records[i].maxNumber, generation_records[i].generation};
         }
     }
+
+    char *** aux_grid;
+    aux_grid = grid;
+    grid = prev_grid;
+    prev_grid = aux_grid;
 }
 
 void Board::print_records(){
