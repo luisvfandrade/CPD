@@ -5,6 +5,16 @@ if [ "$#" -ne 6 ]; then
     exit 1
 fi
 
+# Capture CPU information
+cpu_info=$(cat /proc/cpuinfo | grep "model name" | uniq | sed 's/model name\s*:\s*//')
+num_cores=$(cat /proc/cpuinfo | grep "cpu cores" | uniq | awk '{print $4}')
+num_threads=$(cat /proc/cpuinfo | grep "processor" | wc -l)
+
+echo "CPU Info:"
+echo "Model Name: $cpu_info"
+echo "Number of Cores: $num_cores"
+echo "Number of Threads: $num_threads"
+
 executable="$1"
 n_runs="$6"
 
