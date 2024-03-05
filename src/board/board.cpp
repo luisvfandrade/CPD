@@ -29,7 +29,9 @@ void Board::simulate(std::uint64_t generation){
     speciesInfo generation_records[9] ={{0,generation},{0,generation},{0,generation},
                                         {0,generation},{0,generation},{0,generation},
                                         {0,generation},{0,generation},{0,generation}};
-    
+    std::uint64_t sums[9] = {0,0,0,0,0,0,0,0,0};
+
+    #pragma omp parallel for reduction(+:sums[:9])
     for(int x = 0; x < _cells_per_side; x++)
         for(int y = (_cells_per_side - 1); y >= 0; y--)
             for(int z = 0; z < _cells_per_side; z++){
@@ -37,7 +39,7 @@ void Board::simulate(std::uint64_t generation){
                 int flag = 0;
                 int cell = grid[x][y][z];
                 if (cell != 0){
-                    generation_records[prev_grid[x][y][z]-1].maxNumber++;
+                    sums[prev_grid[x][y][z]-1]++;
                     for(int dy = -1; dy <= 1 && flag == 0; dy++)
                         for(int dz = -1; dz <= 1 && flag == 0; dz++){
                             counter = (int) grid[(x+1)%_cells_per_side][(y+dy+_cells_per_side)%_cells_per_side][(z+dz+_cells_per_side)%_cells_per_side] != 0 ? counter + 1 : counter;
@@ -104,8 +106,8 @@ void Board::simulate(std::uint64_t generation){
     } */
 
     for(size_t i = 0; i < 9; i++){
-        if (generation_records[i].maxNumber > records[i].maxNumber){
-            records[i] = {generation_records[i].maxNumber, generation_records[i].generation};
+        if (sums[i] > records[i].maxNumber){
+            records[i] = {sums[i], generation_records[i].generation};
         }
     }
 
