@@ -13,9 +13,13 @@ bash_command="$executable $2 $3 $4 $5"
 
 total_time=0
 for ((i = 0; i < n_runs; i++)); do
-    # Run the bash command
-    error=$(eval "$bash_command" 2>&1 >/dev/null | tr -d '\n' | sed 's/s//')
-    echo "$error"
+    # Run the bash command and capture output and error
+    echo "====================Starting execution===================="
+    command_output=$(eval "$bash_command" 2>&1)
+    echo "$command_output"
+    
+    # Extract the error value from the output
+    error=$(echo "$command_output" | grep -o '[0-9.]*s$' | sed 's/s$//')
     total_time=$(echo "$total_time + $error" | bc)
 done
 
