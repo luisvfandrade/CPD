@@ -7,11 +7,13 @@ fi
 
 # Capture CPU information
 cpu_info=$(cat /proc/cpuinfo | grep "model name" | uniq | sed 's/model name\s*:\s*//')
+cpu_speed=$(cat /proc/cpuinfo | grep "cpu MHz" | uniq | awk '{print $4}')
 num_cores=$(cat /proc/cpuinfo | grep "cpu cores" | uniq | awk '{print $4}')
 num_threads=$(cat /proc/cpuinfo | grep "processor" | wc -l)
 
 echo "CPU Info:"
 echo "Model Name: $cpu_info"
+echo "CPU Speed: $cpu_speed MHz"
 echo "Number of Cores: $num_cores"
 echo "Number of Threads: $num_threads"
 
