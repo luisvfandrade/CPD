@@ -127,13 +127,6 @@ void Board::simulate(std::uint64_t generation) {
             }
         }
 
-        #pragma omp for nowait
-        for(size_t i = 0; i < 9; i++){
-            if (sums[i] > records[i].maxNumber){
-                records[i] = {sums[i], generation};
-            }
-        }
-
         #pragma omp single nowait
         {
             char *** aux_grid;
@@ -141,6 +134,13 @@ void Board::simulate(std::uint64_t generation) {
             grid = prev_grid;
             prev_grid = aux_grid;
         }
+
+        #pragma omp for nowait
+        for(size_t i = 0; i < 9; i++){
+            if (sums[i] > records[i].maxNumber){
+                records[i] = {sums[i], generation};
+            }
+        }  
     }
 }
 
