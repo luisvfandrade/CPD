@@ -23,7 +23,7 @@ Board::~Board() {
 
 void Board::simulate(std::uint64_t generation) {
     // Counts the number of each species in the current generation.
-	std::uint64_t sums[9] = {0,0,0,0,0,0,0,0,0};
+	std::uint64_t* sums = (std::uint64_t*) calloc(9, sizeof(std::uint64_t));
 
     // For each generation, iterate through every position of the cube.
     #pragma omp parallel
@@ -71,14 +71,13 @@ void Board::print_records() {
     }
 }
 
-void Board::do_live_cell_logic(int x, int y, int z, std::uint64_t& sum, int& cell) {
+inline void Board::do_live_cell_logic(int x, int y, int z, std::uint64_t& sum, int& cell) {
     sum++;
     int neighbor_counter = 0; // Counts the number of live neighboring cells.
-    bool break_flag = false; // Serves as a break for the nested loops, while iterating through the neighbors.
 
     // For each position of the cube, iterate through its neighbors.
-    for (int dy = -1; dy <= 1 && !break_flag; dy++) {
-        for (int dz = -1; dz <= 1 && !break_flag; dz++) {
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dz = -1; dz <= 1; dz++) {
             int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
             int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
             int ny = (y + dy + _cells_per_side) % _cells_per_side;
@@ -92,8 +91,7 @@ void Board::do_live_cell_logic(int x, int y, int z, std::uint64_t& sum, int& cel
             // Live cell dies.
             if (neighbor_counter > 13) {
                 cell = 0;
-                break_flag = true;
-                break;
+                return;
             }
         }
     }
@@ -101,14 +99,13 @@ void Board::do_live_cell_logic(int x, int y, int z, std::uint64_t& sum, int& cel
     if (neighbor_counter <= 4) cell = 0;
 }
 
-void Board::do_dead_cell_logic(int x, int y, int z, int& cell) {
-    int species_dominance[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; // Counts the number of each neighboring species, to determine the dominant.
+inline void Board::do_dead_cell_logic(int x, int y, int z, int& cell) {
+    int species_dominance[9] = {0,0,0,0,0,0,0,0,0}; // Counts the number of each neighboring species, to determine the dominant.
     int neighbor_counter = 0; // Counts the number of live neighboring cells.
-    bool break_flag = false; // Serves as a break for the nested loops, while iterating through the neighbors.
 
     // For each position of the cube, iterate through its neighbors.
-    for (int dy = -1; dy <= 1 && !break_flag; dy++) {
-        for (int dz = -1; dz <= 1 && !break_flag; dz++) {
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dz = -1; dz <= 1; dz++) {
             int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
             int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
             int ny = (y + dy + _cells_per_side) % _cells_per_side;
@@ -139,8 +136,7 @@ void Board::do_dead_cell_logic(int x, int y, int z, int& cell) {
             
             // Dead cell remains dead.
             if (neighbor_counter > 10) {
-                break_flag = true;
-                break;
+                return;
             }
         }
     }
