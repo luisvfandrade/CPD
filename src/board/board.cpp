@@ -30,7 +30,7 @@ void Board::simulate(std::uint64_t generation) {
     {
         #pragma omp for reduction(+:sums[:9]) collapse(2)
         for (int x = 0; x < _cells_per_side; x++) {
-            for (int y = 0; y < _cells_per_side; y++) {
+            for (int y = (_cells_per_side - 1); y >= 0; y--) {
                 for (int z = 0; z < _cells_per_side; z++) {
                     int neighbor_counter = 0; // Counts the number of live neighboring cells.
                     bool break_flag = false; // Serves as a break for the nested loops, while iterating through the neighbors.
