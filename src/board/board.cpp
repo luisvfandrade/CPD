@@ -128,14 +128,14 @@ void Board::do_dead_cell_logic(int x, int y, int z, int& cell) {
                 species_dominance[neighbor_bellow-1]++;
             }
         
-            
-            int current_layer = (int) prev_grid[x][ny][nz];
-            // Only count if the neighbor is alive.
-            if (current_layer != 0) {
-                neighbor_counter++;
-                species_dominance[current_layer-1]++;
+            if (!(dy == 0 && dz == 0)) {
+                int current_layer = (int) prev_grid[x][ny][nz];
+                // Only count if the neighbor is alive.
+                if (current_layer != 0) {
+                    neighbor_counter++;
+                    species_dominance[current_layer-1]++;
+                }
             }
-            
             
             // Dead cell remains dead.
             if (neighbor_counter > 10) {
