@@ -130,8 +130,7 @@ void Board::simulate(std::uint64_t generation) {
         #pragma omp for nowait
         for(size_t i = 0; i < 9; i++){
             if (sums[i] > records[i].maxNumber){
-                records[i].maxNumber = sums[i];
-                records[i].generation = generation;
+                records[i] = {sums[i], generation};
             }
         }  
     }
