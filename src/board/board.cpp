@@ -7,13 +7,67 @@
 #include <omp.h>
 #include <iomanip>
 #include <unordered_map>
+#include <mpi.h>
 
-Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed): 
-_cells_per_side(cells_per_side), 
+Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed, int &mpi_worker_id, int &mpi_num_workers): 
 _density_pop(density_pop), 
+_mpi_worker_id(mpi_worker_id),
+_mpi_num_workers(mpi_num_workers),
 records {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}} {
-    grid = gen_initial_grid(_cells_per_side, _density_pop, seed);
-    prev_grid = gen_initial_grid(_cells_per_side, _density_pop, seed);
+    // init mpi grid communicator 
+    int* worker_grid_dims = (int*) calloc(3, sizeof(int));
+    MPI_Dims_create(mpi_num_workers, 3, worker_grid_dims);
+    
+    int periodic[3] = {1,1,1};
+    MPI_Cart_create(MPI_COMM_WORLD, 3, worker_grid_dims, periodic, 0, &grid_comm);
+    
+
+    int* worker_coords = (int*) calloc(3, sizeof(int));
+    MPI_Cart_coords(grid_comm, mpi_worker_id, 3, worker_coords);
+
+    // compute partial grid size
+    _cells_per_side = (std::uint32_t*) malloc(3 * sizeof(std::uint32_t));
+    for (int i = 0; i < 3; i++)
+        _cells_per_side[i] = cells_per_side / worker_grid_dims[i] + (worker_coords[i] + 1 == worker_grid_dims[i]) * (cells_per_side % worker_grid_dims[i]);
+        
+    if (!_mpi_worker_id) {
+        char***  initial_grid = gen_initial_grid(cells_per_side, _density_pop, seed); //generates the board
+
+        //here it should send the respective data to each worker
+        
+
+        //update the prev grid to the correct size
+        prev_grid = gen_initial_grid(_cells_per_side, _density_pop, seed, false);
+        for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+            for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
+                for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
+                    prev_grid[x][y][z] = initial_grid[x][y][z];
+        free_initial_grid(cells_per_side, initial_grid);
+
+    } else {
+        //here the workers should wait to receive its cube
+    }
+    grid = gen_initial_grid(_cells_per_side, _density_pop, seed, false);
+    
+    // tests to see if non cubic matrix allocation was working correctly
+    // std::cout << "worker " << _mpi_worker_id << " grid dims: (" << worker_grid_dims[0] << ", " << worker_grid_dims[1] << ", " << worker_grid_dims[2] << ")" << endl;
+    // std::cout << "worker " << _mpi_worker_id << " _cells_per_side: (" << _cells_per_side[0] << ", " << _cells_per_side[1] << ", " << _cells_per_side[2] << ")" << endl;
+    // if (_mpi_worker_id != 0)
+    //     return;
+    // int count = 0;
+    // for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+    //     for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
+    //         for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
+    //             grid[x][y][z] = count++;
+    // count = 0;
+    // for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+    //     for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
+    //         for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
+    //             if ((int) grid[x][y][z] != count++)
+    //                 std::cout << "grid(" << x << ", " << y << ", " << z << "): " << (int) grid[x][y][z] << endl;
+
+
+
 };
 
 Board::~Board() {
@@ -28,9 +82,9 @@ void Board::simulate(std::uint64_t generation) {
                                         {0, generation}, {0, generation}, {0, generation}};
     
     // For each generation, iterate through every position of the cube.
-    for (int x = 0; x < _cells_per_side; x++) {
-        for (int y = (_cells_per_side - 1); y >= 0; y--) {
-            for (int z = 0; z < _cells_per_side; z++) {
+    for (std::uint32_t x = 0; x < _cells_per_side[0]; x++) {
+        for (std::uint32_t y = 0; y < _cells_per_side[1]; y++) {
+            for (std::uint32_t z = 0; z < _cells_per_side[2]; z++) {
                 int neighbor_counter = 0; // Counts the number of live neighboring cells.
                 bool break_flag = false; // Serves as a break for the nested loops, while iterating through the neighbors.
                 int cell = prev_grid[x][y][z];
@@ -42,10 +96,10 @@ void Board::simulate(std::uint64_t generation) {
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
                         for (int dz = -1; dz <= 1 && !break_flag; dz++) {
-                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
-                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
-                            int ny = (y + dy + _cells_per_side) % _cells_per_side;
-                            int nz = (z + dz + _cells_per_side) % _cells_per_side;
+                            int nx1 = (x + 1 + _cells_per_side[0]) % _cells_per_side[0];
+                            int nx2 = (x - 1 + _cells_per_side[0]) % _cells_per_side[0];
+                            int ny = (y + dy + _cells_per_side[1]) % _cells_per_side[1];
+                            int nz = (z + dz + _cells_per_side[2]) % _cells_per_side[2];
 
                             // Only count if each neighbor is alive.
                             neighbor_counter = (int) prev_grid[nx1][ny][nz] != 0 ? neighbor_counter + 1 : neighbor_counter; // Above layer.
@@ -70,10 +124,10 @@ void Board::simulate(std::uint64_t generation) {
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
                         for (int dz = -1; dz <= 1 && !break_flag; dz++) {
-                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
-                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
-                            int ny = (y + dy + _cells_per_side) % _cells_per_side;
-                            int nz = (z + dz + _cells_per_side) % _cells_per_side;
+                            int nx1 = (x + 1 + _cells_per_side[0]) % _cells_per_side[0];
+                            int nx2 = (x - 1 + _cells_per_side[0]) % _cells_per_side[0];
+                            int ny = (y + dy + _cells_per_side[1]) % _cells_per_side[1];
+                            int nz = (z + dz + _cells_per_side[2]) % _cells_per_side[2];
 
                             int neighbor_above = (int) prev_grid[nx1][ny][nz];
                             // Only count if the neighbor is alive.
