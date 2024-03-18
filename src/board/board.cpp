@@ -9,9 +9,9 @@
 #include <unordered_map>
 #include <mpi.h>
 
-Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed, int &mpi_worker_id, int &mpi_num_workers): 
+Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed, int &mpi_worker_rank, int &mpi_num_workers): 
 _density_pop(density_pop), 
-_mpi_worker_id(mpi_worker_id),
+_mpi_worker_rank(mpi_worker_rank),
 _mpi_num_workers(mpi_num_workers),
 records {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}} {
     // init mpi grid communicator 
@@ -23,56 +23,102 @@ records {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}
     
 
     int* worker_coords = (int*) calloc(3, sizeof(int));
-    MPI_Cart_coords(grid_comm, mpi_worker_id, 3, worker_coords);
-
-    // compute partial grid size
     _cells_per_side = (std::uint32_t*) malloc(3 * sizeof(std::uint32_t));
-    for (int i = 0; i < 3; i++)
-        _cells_per_side[i] = cells_per_side / worker_grid_dims[i] + (worker_coords[i] + 1 == worker_grid_dims[i]) * (cells_per_side % worker_grid_dims[i]);
-        
-    if (!_mpi_worker_id) {
+    get_mpi_worker_info(mpi_worker_rank, cells_per_side, worker_coords, _cells_per_side);
+    
+    std::vector<MPI_Request*> requests;
+    if (!mpi_worker_rank) {
         char***  initial_grid = gen_initial_grid(cells_per_side, _density_pop, seed); //generates the board
 
         //here it should send the respective data to each worker
-        
+        std::uint32_t* worker_cells_per_side = (std::uint32_t*) malloc(3 * sizeof(std::uint32_t));
+        std::uint32_t* worker_cells_per_side_without_remainder = (std::uint32_t*) malloc(3 * sizeof(std::uint32_t));
+        for (int i = 1; i < _mpi_num_workers; i++) {
+            get_mpi_worker_info(i, cells_per_side, worker_coords, worker_cells_per_side, worker_cells_per_side_without_remainder);
+            std::uint32_t start_x = worker_coords[0] * worker_cells_per_side_without_remainder[0];
+            std::uint32_t start_y = worker_coords[1] * worker_cells_per_side_without_remainder[1];
+            std::uint32_t start_z = worker_coords[2] * worker_cells_per_side_without_remainder[2];
+            int count = 0;
+            for (std::uint32_t x = start_x; x < start_x + worker_cells_per_side[0]; x++)
+                for (std::uint32_t y = start_y; y < start_y + worker_cells_per_side[1]; y++) {
+                    MPI_Request* request = new MPI_Request();
+                    requests.push_back(request);
+                    MPI_Isend(initial_grid[x][y]+start_z, worker_cells_per_side[1], MPI_CHAR, i, i * cells_per_side * cells_per_side + count, MPI_COMM_WORLD, request);
+                    //MPI_Send(initial_grid[x][y]+start_z, worker_cells_per_side[1], MPI_CHAR, i, 0, MPI_COMM_WORLD);
+                    count++;
+                }
 
+        }
+        free(worker_cells_per_side);
+        
         //update the prev grid to the correct size
         prev_grid = gen_initial_grid(_cells_per_side, _density_pop, seed, false);
         for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
             for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
                 for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
                     prev_grid[x][y][z] = initial_grid[x][y][z];
-        free_initial_grid(cells_per_side, initial_grid);
-
+        for (size_t i = 0; i < requests.size(); i++)
+            MPI_Wait(requests[i], MPI_STATUS_IGNORE);
+        //free_initial_grid(cells_per_side, initial_grid);
     } else {
         //here the workers should wait to receive its cube
+        prev_grid = gen_initial_grid(_cells_per_side, _density_pop, seed, false);
+        int count = 0;
+        for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+            for (std::uint32_t y = 0; y < _cells_per_side[1]; y++) {
+                MPI_Request* request = new MPI_Request();
+                requests.push_back(request);
+                MPI_Irecv(prev_grid[x][y], _cells_per_side[2], MPI_CHAR, 0, _mpi_worker_rank * cells_per_side * cells_per_side + count, MPI_COMM_WORLD, request);
+                //MPI_Recv(prev_grid[x][y], _cells_per_side[2], MPI_CHAR, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+                count++;
+            }
+        for (size_t i = 0; i < requests.size(); i++)
+            MPI_Wait(requests[i], MPI_STATUS_IGNORE);
     }
     grid = gen_initial_grid(_cells_per_side, _density_pop, seed, false);
     
     // tests to see if non cubic matrix allocation was working correctly
-    // std::cout << "worker " << _mpi_worker_id << " grid dims: (" << worker_grid_dims[0] << ", " << worker_grid_dims[1] << ", " << worker_grid_dims[2] << ")" << endl;
-    // std::cout << "worker " << _mpi_worker_id << " _cells_per_side: (" << _cells_per_side[0] << ", " << _cells_per_side[1] << ", " << _cells_per_side[2] << ")" << endl;
-    // if (_mpi_worker_id != 0)
-    //     return;
-    // int count = 0;
+    // std::cout << "worker " << _mpi_worker_rank << " grid dims: (" << worker_grid_dims[0] << ", " << worker_grid_dims[1] << ", " << worker_grid_dims[2] << ")" << endl;
+    // std::cout << "worker " << _mpi_worker_rank << " _cells_per_side: (" << _cells_per_side[0] << ", " << _cells_per_side[1] << ", " << _cells_per_side[2] << ")" << endl;
+    // std::uint32_t* worker_cells_per_side_without_remainder = (std::uint32_t*) malloc(3 * sizeof(std::uint32_t));
+    // get_mpi_worker_info(_mpi_worker_rank, cells_per_side, worker_coords, _cells_per_side, worker_cells_per_side_without_remainder);
+    // std::uint32_t start_x = worker_coords[0] * worker_cells_per_side_without_remainder[0];
+    // std::uint32_t start_y = worker_coords[1] * worker_cells_per_side_without_remainder[1];
+    // std::uint32_t start_z = worker_coords[2] * worker_cells_per_side_without_remainder[2];
+
+    // char***  initial_grid = gen_initial_grid(cells_per_side, _density_pop, seed); //generates the board
     // for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
     //     for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
     //         for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
-    //             grid[x][y][z] = count++;
-    // count = 0;
-    // for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
-    //     for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
-    //         for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
-    //             if ((int) grid[x][y][z] != count++)
-    //                 std::cout << "grid(" << x << ", " << y << ", " << z << "): " << (int) grid[x][y][z] << endl;
+    //             if (prev_grid[x][y][z] != initial_grid[x + start_x][y + start_y][z + start_z])
+    //                 std::cout << "worker " << _mpi_worker_rank << " is stinky on (" << x + start_x << ", " << y + start_y << ", " << z + start_z << ")" << endl;
+    // free(worker_cells_per_side_without_remainder);
+    // if (_mpi_worker_rank == 0) {
+    //     int count = 0;
+    //     for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+    //         for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
+    //             for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
+    //                 grid[x][y][z] = count++;
+    //     count = 0;
+    //     for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+    //         for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
+    //             for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
+    //                 if ((int) grid[x][y][z] != count++)
+    //                     std::cout << "!!!!=====grid(" << x << ", " << y << ", " << z << "): " << (int) grid[x][y][z] << endl;
+    //     for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+    //         for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
+    //             for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
+    //                 std::cout << "grid(" << x << ", " << y << ", " << z << "): " << (int) prev_grid[x][y][z] << endl;
+    // }
 
-
-
+    free(worker_coords);
+    free(worker_grid_dims);
 };
 
 Board::~Board() {
     free_initial_grid(_cells_per_side, grid);
     free_initial_grid(_cells_per_side, prev_grid);
+    free(_cells_per_side);
 };
 
 void Board::simulate(std::uint64_t generation) {
@@ -192,6 +238,20 @@ void Board::simulate(std::uint64_t generation) {
     grid = prev_grid;
     prev_grid = aux_grid;
 }
+
+void Board::get_mpi_worker_info(int &mpi_worker_rank, std::uint32_t &cells_per_side, int* out_worker_coords, std::uint32_t* out_chunk_size, std::uint32_t* out_chunk_size_without_remainder) {
+    int* worker_grid_dims = (int*) calloc(3, sizeof(int));
+    MPI_Dims_create(_mpi_num_workers, 3, worker_grid_dims);
+
+    MPI_Cart_coords(grid_comm, mpi_worker_rank, 3, out_worker_coords);
+    for (int i = 0; i < 3; i++){
+        out_chunk_size[i] = cells_per_side / worker_grid_dims[i] + (out_worker_coords[i] + 1 == worker_grid_dims[i]) * (cells_per_side % worker_grid_dims[i]);
+        if (out_chunk_size_without_remainder)
+            out_chunk_size_without_remainder[i] = cells_per_side / worker_grid_dims[i];
+    }
+    free(worker_grid_dims);
+}
+
 
 void Board::print_records() {
     for (size_t i = 0; i < 9; i++) {
