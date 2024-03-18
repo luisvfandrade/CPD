@@ -8,4 +8,4 @@ set(SOURCE_FILES
 )
 
 add_library(board STATIC ${SOURCE_FILES})
-target_link_libraries(board PRIVATE OpenMP::OpenMP_CXX)
+target_link_libraries(board PRIVATE MPI::MPI_CXX)
