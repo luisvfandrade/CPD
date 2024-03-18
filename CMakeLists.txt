@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
 project(Test CXX)
 
+# Find MPI package
+find_package(MPI REQUIRED)
+
 include(CheckCXXCompilerFlag)
 
 check_cxx_compiler_flag(-std=c++17 HAS_CXX17_FLAG)
@@ -12,6 +15,10 @@ if(HAS_CXX17_FLAG)
 else()
     message(FATAL_ERROR "requires at least c++17")
 endif()
+
+# Set MPI compile flags
+set(CMAKE_CXX_COMPILE_FLAGS "${CMAKE_CXX_COMPILE_FLAGS} ${MPI_COMPILE_FLAGS}")
+set(CMAKE_CXX_LINK_FLAGS "${CMAKE_CXX_LINK_FLAGS} ${MPI_LINK_FLAGS}")
 
 #set(CMAKE_INSTALL_PREFIX ${PROJECT_SOURCE_DIR})
 
