@@ -18,12 +18,17 @@ private:
     std::uint32_t* _cells_per_side;
     float _density_pop;
     int _mpi_worker_rank;
+    int* _mpi_worker_coords;
+    int* _mpi_worker_grid_dims;
     int _mpi_num_workers;
 
     MPI_Comm grid_comm;
 
     speciesInfo records[9];
     std::vector<int> offsets;
+
+    void init_initial_grid_main_worker(std::uint32_t &cells_per_side, std::int32_t &seed, bool send_grid_chunk = true);
+    void receive_initial_grid(std::uint32_t &cells_per_side);
 
 public:
     
