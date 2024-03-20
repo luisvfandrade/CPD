@@ -1,34 +1,38 @@
-#include "board/board.h"
-#include "board/world_gen.h"
-#include <iostream>
-#include <string>
-#include <cstring>
-#include <array>
-#include <omp.h>
-#include <iomanip>
-#include <unordered_map>
+#include "board.h"
 
-Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed): 
+Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &seed, int &p, int &id): 
 _cells_per_side(cells_per_side), 
-_density_pop(density_pop), 
+_density_pop(density_pop),
+_p(p),
+_id(id), 
 records {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}} {
-    grid = gen_initial_grid(_cells_per_side, _density_pop, seed);
-    prev_grid = gen_initial_grid(_cells_per_side, _density_pop, seed);
+    grid = gen_initial_grid(_cells_per_side, _density_pop, seed, p, id);
+    prev_grid = gen_initial_grid(_cells_per_side, _density_pop, seed, p, id);
+    // Division of the x-coordinate among the group of processes.
+    num_layers = cells_per_side / p;
+    if ((cells_per_side % p) > id) num_layers++;
 };
 
 Board::~Board() {
-    free_initial_grid(_cells_per_side, grid);
-    free_initial_grid(_cells_per_side, prev_grid);
+    free_initial_grid(_cells_per_side, grid, _p, _id);
+    free_initial_grid(_cells_per_side, prev_grid, _p, _id);
 };
 
 void Board::simulate(std::uint64_t generation) {
     // Counts the number of each species in the current generation.
-    speciesInfo generation_records[9] = {{0, generation}, {0, generation}, {0, generation},
-                                        {0, generation}, {0, generation}, {0, generation},
-                                        {0, generation}, {0, generation}, {0, generation}};
-    
+    std::uint64_t local_generation_records[SPECIES] = {0};
+    std::uint64_t generation_records[SPECIES];
+    // MPI variable
+    MPI_Request req[4];
+
+    MPI_Isend(&(prev_grid[1][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id - 1 + _p) % _p, generation + 'F', MPI_COMM_WORLD, &req[0]); // Send first assigned x layer to the previous adjacent process.
+    MPI_Isend(&(prev_grid[num_layers][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id + 1) % _p, generation + 'L', MPI_COMM_WORLD, &req[1]); // Send last assigned x layer to the next adjacent process.
+    MPI_Irecv(&(prev_grid[num_layers + 1][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id + 1) % _p, generation +'F', MPI_COMM_WORLD, &req[2]); // Receive first assigned x layer from the next adjacent process.
+    MPI_Irecv(&(prev_grid[0][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id - 1 + _p) % _p, generation + 'L', MPI_COMM_WORLD, &req[3]); // Receive last assigned x layer from the previous adjacent process.
+    MPI_Waitall(4, req, MPI_STATUSES_IGNORE); // Wait for all communication to complete
+
     // For each generation, iterate through every position of the cube.
-    for (int x = 0; x < _cells_per_side; x++) {
+    for (int x = 1; x < (num_layers + 1); x++) {
         for (int y = (_cells_per_side - 1); y >= 0; y--) {
             for (int z = 0; z < _cells_per_side; z++) {
                 int neighbor_counter = 0; // Counts the number of live neighboring cells.
@@ -37,7 +41,7 @@ void Board::simulate(std::uint64_t generation) {
 
                 // Case where the cell is alive.
                 if (cell != 0) {
-                    generation_records[cell - 1].maxNumber++;
+                    local_generation_records[cell - 1]++;
 
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
@@ -65,7 +69,7 @@ void Board::simulate(std::uint64_t generation) {
                 }
                 // Case where the cell is dead.
                 else {
-                    int species_dominance[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; // Counts the number of each neighboring species, to determine the dominant.
+                    int species_dominance[SPECIES] = {0}; // Counts the number of each neighboring species, to determine the dominant.
 
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
@@ -110,7 +114,7 @@ void Board::simulate(std::uint64_t generation) {
                     if (neighbor_counter >= 7 && neighbor_counter <= 10) {
                         int max_value = species_dominance[0];
                         int maxIndex = 1;
-                        for (int i = 1; i < 9; i++) {
+                        for (int i = 1; i < SPECIES; i++) {
                             if (species_dominance[i] > max_value || (species_dominance[i] == max_value && i < maxIndex)) {
                                 max_value = species_dominance[i];
                                 maxIndex = i+1;
@@ -126,10 +130,14 @@ void Board::simulate(std::uint64_t generation) {
         }
     }
 
-    // Update records.
-    for (size_t i = 0; i < 9; i++) {
-        if (generation_records[i].maxNumber > records[i].maxNumber) {
-            records[i] = {generation_records[i].maxNumber, generation_records[i].generation};
+    MPI_Reduce(local_generation_records, generation_records, SPECIES, MPI_UINT64_T, MPI_SUM, 0, MPI_COMM_WORLD);
+
+    if (!_id) {
+        // Update records.
+        for (size_t i = 0; i < SPECIES; i++) {
+            if (generation_records[i] > records[i].maxNumber) {
+                records[i] = {generation_records[i], generation};
+            }
         }
     }
 
