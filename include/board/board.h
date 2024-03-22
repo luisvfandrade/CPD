@@ -15,6 +15,8 @@ class Board
 private:  
     char ***grid;
     char ***prev_grid;
+    char **neighbors;
+    char **edge_buffers;
     std::uint32_t* _cells_per_side;
     float _density_pop;
     int _mpi_worker_rank;
@@ -23,12 +25,16 @@ private:
     int _mpi_num_workers;
 
     MPI_Comm grid_comm;
+    MPI_Request* send_requests;
+    MPI_Request* recv_requests;
 
     speciesInfo records[9];
-    std::vector<int> offsets;
 
     void init_initial_grid_main_worker(std::uint32_t &cells_per_side, std::int32_t &seed, bool send_grid_chunk = true);
     void receive_initial_grid(std::uint32_t &cells_per_side);
+    void send_edges();
+    void recv_edges();
+    void compute_edge_neighbors(std::uint64_t* generation_live_cells_counter);
 
 public:
     

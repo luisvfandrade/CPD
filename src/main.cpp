@@ -41,9 +41,9 @@ int main(int argc, char** argv){
     }
 
 
-    // for (size_t i = 0; i <= generations; i++){
-    //     b.simulate(i);
-    // }
+    for (size_t i = 0; i <= generations; i++){
+        b.simulate(i);
+    }
     if (!id) {
         //exec_time += omp_get_wtime();
         std::cerr << std::fixed << std::setprecision(1) << exec_time << "s" << std::endl;

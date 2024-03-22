@@ -27,16 +27,89 @@ Board::Board(std::uint32_t &cells_per_side, float &density_pop, std::int32_t &se
 
     if (!mpi_worker_rank)
     {
-        init_initial_grid_main_worker(cells_per_side, seed);
-        //init_initial_grid_main_worker(cells_per_side, seed, false);
+        // init_initial_grid_main_worker(cells_per_side, seed);
+        init_initial_grid_main_worker(cells_per_side, seed, false);
     }
     else
     {
-        receive_initial_grid(cells_per_side);
-        //init_initial_grid_main_worker(cells_per_side, seed, false);
-
+        // receive_initial_grid(cells_per_side);
+        init_initial_grid_main_worker(cells_per_side, seed, false);
     }
     grid = gen_initial_grid(_cells_per_side, _density_pop, seed, false);
+
+    // init neighbors array
+    neighbors = (char **)malloc(26 * sizeof(char *));
+    edge_buffers = (char **)malloc(18 * sizeof(char *));
+    if (neighbors == NULL || edge_buffers == NULL)
+    {
+        cerr << "Failed to allocate grid" << endl;
+        exit(1);
+    }
+
+    // plane edge_buffers
+    for (size_t i = 0; i < 6; i++)
+    {
+        int d1 = (i == 0 || i == 1) * _cells_per_side[1] + !(i == 0 || i == 1) * _cells_per_side[0];
+        int d2 = (i == 4 || i == 5) * _cells_per_side[1] + !(i == 4 || i == 5) * _cells_per_side[2];
+        neighbors[i] = (char *)malloc(d1 * d2 * sizeof(char));
+        edge_buffers[i] = (char *)malloc(d1 * d2 * sizeof(char));
+        for (int x = 0; x < d1; x++)
+            for (int y = 0; y < d2; y++)
+            {
+                int d1_b = (i == 0) * (_cells_per_side[0] - 1) + !(i == 0 || i == 1) * x;
+                int d2_b = (i == 3) * (_cells_per_side[1] - 1) + (i == 0 || i == 1) * x + (i == 4 || i == 5) * y;
+                int d3_b = (i == 5) * (_cells_per_side[2] - 1) + !(i == 4 || i == 5) * y;
+                edge_buffers[i][x * d2 + y] = prev_grid[d1_b][d2_b][d3_b];
+            }
+    }
+    // edge edge_buffers
+    for (int i = 0; i < 4; i++)
+    {
+        neighbors[i + 6] = (char *)malloc(_cells_per_side[0] * sizeof(char));
+        edge_buffers[i + 6] = (char *)malloc(_cells_per_side[0] * sizeof(char));
+        int y = (i == 1 || i == 2) * (_cells_per_side[1] - 1);
+        int z = (i == 2 || i == 3) * (_cells_per_side[2] - 1);
+        for (int x = 0; x < _cells_per_side[0]; x++)
+        {
+            edge_buffers[i + 6][x] = prev_grid[x][y][z];
+        }
+    }
+    for (int i = 0; i <= 2; i+=2)
+    {
+        neighbors[i + 10] = (char *)malloc(_cells_per_side[1] * sizeof(char));
+        neighbors[i + 14] = (char *)malloc(_cells_per_side[1] * sizeof(char));
+        edge_buffers[i + 10] = (char *)malloc(_cells_per_side[1] * sizeof(char));
+        edge_buffers[i + 14] = (char *)malloc(_cells_per_side[1] * sizeof(char));
+
+        int z = (i == 2) * (_cells_per_side[2] - 1);
+        for (int y = 0; y < _cells_per_side[1]; y++)
+        {
+            edge_buffers[i + 10][y] = prev_grid[_cells_per_side[0]-1][y][z];
+            edge_buffers[i + 14][y] = prev_grid[0][y][z];
+        }
+    }
+    for (int i = 0; i <= 2; i+=2)
+    {
+        neighbors[i + 11] = (char *)malloc(_cells_per_side[2] * sizeof(char));
+        neighbors[i + 15] = (char *)malloc(_cells_per_side[2] * sizeof(char));
+        edge_buffers[i + 11] = (char *)malloc(_cells_per_side[2] * sizeof(char));
+        edge_buffers[i + 15] = (char *)malloc(_cells_per_side[2] * sizeof(char));
+
+        int x = (i == 0) * (_cells_per_side[0] - 1);
+        for (int z = 0; z < _cells_per_side[2]; z++)
+        {
+            edge_buffers[i + 11][z] = prev_grid[x][0][z];
+            edge_buffers[i + 15][z] = prev_grid[x][_cells_per_side[1] - 1][z];
+        }
+    }
+    // corner
+    for (int i = 0; i < 8; i++) {
+        neighbors[i + 18] = (char *)malloc(1 * sizeof(char));
+    }
+
+
+    send_requests = (MPI_Request *)calloc(26, sizeof(MPI_Request));
+    recv_requests = (MPI_Request *)calloc(26, sizeof(MPI_Request));
 
     // tests to see if non cubic matrix allocation was working correctly
     // std::cout << "worker " << _mpi_worker_rank << " grid dims: (" << worker_grid_dims[0] << ", " << worker_grid_dims[1] << ", " << worker_grid_dims[2] << ")" << endl;
@@ -81,19 +154,34 @@ Board::~Board()
     free(_cells_per_side);
     free(_mpi_worker_grid_dims);
     free(_mpi_worker_coords);
+    free(send_requests);
+    free(recv_requests);
+    for (int i = 0; i < 26; i++)
+    {
+        free(neighbors[i]);
+    }
+    for (int i = 0; i < 18; i++)
+    {
+        free(edge_buffers[i]);
+    }
+    free(neighbors);
+    free(edge_buffers);
 };
 
 void Board::simulate(std::uint64_t generation)
 {
+    send_edges();
+    recv_edges();
+    
     // Counts the number of each species in the current generation.
-    speciesInfo generation_records[9] = {{0, generation}, {0, generation}, {0, generation}, {0, generation}, {0, generation}, {0, generation}, {0, generation}, {0, generation}, {0, generation}};
+    std::uint64_t* generation_live_cells_counter = (std::uint64_t *)calloc(9, sizeof(std::uint64_t));
 
-    // For each generation, iterate through every position of the cube.
-    for (std::uint32_t x = 0; x < _cells_per_side[0]; x++)
+    // For each generation, iterate through every position of the cube, except the edges.
+    for (std::uint32_t x = 1; x < _cells_per_side[0] - 1; x++)
     {
-        for (std::uint32_t y = 0; y < _cells_per_side[1]; y++)
+        for (std::uint32_t y = 1; y < _cells_per_side[1] - 1; y++)
         {
-            for (std::uint32_t z = 0; z < _cells_per_side[2]; z++)
+            for (std::uint32_t z = 1; z < _cells_per_side[2] - 1; z++)
             {
                 int neighbor_counter = 0; // Counts the number of live neighboring cells.
                 bool break_flag = false;  // Serves as a break for the nested loops, while iterating through the neighbors.
@@ -102,17 +190,17 @@ void Board::simulate(std::uint64_t generation)
                 // Case where the cell is alive.
                 if (cell != 0)
                 {
-                    generation_records[cell - 1].maxNumber++;
+                    generation_live_cells_counter[cell - 1]++;
 
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++)
                     {
-                        for (int dz = -1; dz <= 1 && !break_flag; dz++)
+                        for (int dz = -1; dz <= 1; dz++)
                         {
-                            int nx1 = (x + 1 + _cells_per_side[0]) % _cells_per_side[0];
-                            int nx2 = (x - 1 + _cells_per_side[0]) % _cells_per_side[0];
-                            int ny = (y + dy + _cells_per_side[1]) % _cells_per_side[1];
-                            int nz = (z + dz + _cells_per_side[2]) % _cells_per_side[2];
+                            int nx1 = x + 1;
+                            int nx2 = x - 1;
+                            int ny = y + dy;
+                            int nz = z + dz;
 
                             // Only count if each neighbor is alive.
                             neighbor_counter = (int)prev_grid[nx1][ny][nz] != 0 ? neighbor_counter + 1 : neighbor_counter; // Above layer.
@@ -141,12 +229,12 @@ void Board::simulate(std::uint64_t generation)
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++)
                     {
-                        for (int dz = -1; dz <= 1 && !break_flag; dz++)
+                        for (int dz = -1; dz <= 1; dz++)
                         {
-                            int nx1 = (x + 1 + _cells_per_side[0]) % _cells_per_side[0];
-                            int nx2 = (x - 1 + _cells_per_side[0]) % _cells_per_side[0];
-                            int ny = (y + dy + _cells_per_side[1]) % _cells_per_side[1];
-                            int nz = (z + dz + _cells_per_side[2]) % _cells_per_side[2];
+                            int nx1 = x + 1;
+                            int nx2 = x - 1;
+                            int ny = y + dy;
+                            int nz = z + dz;
 
                             int neighbor_above = (int)prev_grid[nx1][ny][nz];
                             // Only count if the neighbor is alive.
@@ -207,19 +295,31 @@ void Board::simulate(std::uint64_t generation)
         }
     }
 
-    // Update records.
-    for (size_t i = 0; i < 9; i++)
-    {
-        if (generation_records[i].maxNumber > records[i].maxNumber)
-        {
-            records[i] = {generation_records[i].maxNumber, generation_records[i].generation};
-        }
-    }
+    for (size_t i = 0; i < 26; i++)
+        MPI_Wait(&send_requests[i], MPI_STATUS_IGNORE);
+    for (size_t i = 0; i < 26; i++)
+        MPI_Wait(&recv_requests[i], MPI_STATUS_IGNORE);
+
+    // compute edges
+    compute_edge_neighbors(generation_live_cells_counter);
 
     char ***aux_grid;
     aux_grid = grid;
     grid = prev_grid;
     prev_grid = aux_grid;
+
+    // reduce
+
+    if (_mpi_worker_rank != 0)
+        return;
+    // Update records. only master
+    for (size_t i = 0; i < 9; i++)
+    {
+        if (generation_live_cells_counter[i] > records[i].maxNumber)
+        {
+            records[i] = {generation_live_cells_counter[i], generation};
+        }
+    }
 }
 
 void Board::get_mpi_worker_info(int &mpi_worker_rank, std::uint32_t &cells_per_side, int *out_worker_coords, std::uint32_t *out_chunk_size, std::uint32_t *out_chunk_size_without_remainder)
@@ -311,4 +411,122 @@ void Board::receive_initial_grid(std::uint32_t &cells_per_side)
         }
     for (size_t i = 0; i < requests.size(); i++)
         MPI_Wait(requests[i], MPI_STATUS_IGNORE);
+}
+
+void Board::send_edges()
+{
+    int *worker_coords = (int *)malloc(3 * sizeof(int));
+    // do plane pass
+    for (int i = 0; i < 6; i++)
+    {
+        std::memcpy(worker_coords, _mpi_worker_coords, 3);
+        worker_coords[0] += (i == 0) - (i == 1);
+        worker_coords[1] += (i == 3) - (i == 2);
+        worker_coords[2] += (i == 5) - (i == 4);
+
+        int rank;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+
+        int d1 = (i == 0 || i == 1) * _cells_per_side[1] + !(i == 0 || i == 1) * _cells_per_side[0];
+        int d2 = (i == 4 || i == 5) * _cells_per_side[1] + !(i == 4 || i == 5) * _cells_per_side[2];
+        MPI_Isend(edge_buffers[i], d1 * d2, MPI_CHAR, rank, i, grid_comm, &send_requests[i]);
+    }
+
+    // do edge pass
+    for (int i = 0; i < 4; i++)
+    {
+        std::memcpy(worker_coords, _mpi_worker_coords, 3);
+        worker_coords[1] += (i == 1 || i == 2) - (i == 0 || i == 3);
+        worker_coords[2] += (i == 2 || i == 3) - (i == 0 || i == 1);
+
+        int rank;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(edge_buffers[i + 6], _cells_per_side[0], MPI_CHAR, rank, i + 6, grid_comm, &send_requests[i + 6]);
+    }
+    for (int i = 0; i < 2; i++)
+    {
+        std::memcpy(worker_coords, _mpi_worker_coords, 3);
+        worker_coords[0] += 1;
+        worker_coords[2] += (i == 1) - (i == 0);
+
+        int rank;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(edge_buffers[i + 10], _cells_per_side[1], MPI_CHAR, rank, i + 10, grid_comm, &send_requests[i + 10]);
+
+        worker_coords[0] *= -1;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(edge_buffers[i + 14], _cells_per_side[1], MPI_CHAR, rank, i + 14, grid_comm, &send_requests[i + 14]);
+    }
+    for (int i = 0; i < 2; i++)
+    {
+        std::memcpy(worker_coords, _mpi_worker_coords, 3);
+        worker_coords[0] += 1;
+        worker_coords[2] += (i == 1) - (i == 0);
+
+        int rank;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(edge_buffers[i + 12], _cells_per_side[1], MPI_CHAR, rank, i + 12, grid_comm, &send_requests[i + 12]);
+
+        worker_coords[0] *= -1;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(edge_buffers[i + 16], _cells_per_side[1], MPI_CHAR, rank, i + 16, grid_comm, &send_requests[i + 16]);
+    }
+
+    // do corner pass
+    for (int i = 0; i < 8; i++)
+    {
+    }
+    free(worker_coords);
+}
+
+void Board::recv_edges()
+{
+    int *worker_coords = (int *)malloc(3 * sizeof(int));
+    // do plane pass
+    for (int i = 0; i < 6; i++)
+    {
+        std::memcpy(worker_coords, _mpi_worker_coords, 3);
+        worker_coords[0] -= (i == 0) - (i == 1);
+        worker_coords[1] -= (i == 2) - (i == 3);
+        worker_coords[2] -= (i == 4) - (i == 5);
+
+        int rank;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+
+        int d1 = (i == 0 || i == 1) * _cells_per_side[1] + !(i == 0 || i == 1) * _cells_per_side[0];
+        int d2 = (i == 4 || i == 5) * _cells_per_side[1] + !(i == 0 || i == 1) * _cells_per_side[2];
+        MPI_Irecv(neighbors[i], d1 * d2, MPI_CHAR, rank, i, grid_comm, &recv_requests[i]);
+    }
+    // do edge pass
+    for (int i = 0; i < 4; i++)
+    {
+        std::memcpy(worker_coords, _mpi_worker_coords, 3);
+        worker_coords[1] -= (i == 1 || i == 2) - (i == 0 || i == 3);
+        worker_coords[2] -= (i == 2 || i == 3) - (i == 0 || i == 1);
+
+        int rank;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(neighbors[i + 6], _cells_per_side[0], MPI_CHAR, rank, i + 6, grid_comm, &recv_requests[i + 6]);
+    }
+    for (int i = 0; i < 4; i++)
+    {
+        std::memcpy(worker_coords, _mpi_worker_coords, 3);
+        worker_coords[0] -= 1;
+        worker_coords[1] -= (i == 1 || i == 2) - (i == 0 || i == 3);
+        worker_coords[2] -= (i == 2 || i == 3) - (i == 0 || i == 1);
+
+        int rank;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(neighbors[i + 10], _cells_per_side[0], MPI_CHAR, rank, i + 10, grid_comm, &recv_requests[i + 10]);
+
+        worker_coords[0] += 2;
+        MPI_Cart_rank(grid_comm, worker_coords, &rank);
+        MPI_Isend(neighbors[i + 14], _cells_per_side[0], MPI_CHAR, rank, i + 14, grid_comm, &recv_requests[i + 14]);
+    }
+
+    free(worker_coords);
+}
+
+void Board::compute_edge_neighbors(std::uint64_t *generation_live_cells_counter)
+{
 }
