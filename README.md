@@ -33,3 +33,8 @@ speedup de 16
 ```
 ./test_script.sh ./build/src/life3d 1000 64 0.4 0 10
 ```
+
+# mpi 
+```
+mpirun -n 4 --use-hwthread-cpus ./build/src/life3d 1000 64 0.4 0 10
+```
