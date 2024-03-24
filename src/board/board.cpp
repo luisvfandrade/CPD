@@ -437,7 +437,7 @@ void Board::send_edges()
         int d2 = (i == 4 || i == 5) * _cells_per_side[1] + !(i == 4 || i == 5) * _cells_per_side[2];
         MPI_Isend(edge_buffers[i], d1 * d2, MPI_CHAR, rank, i, grid_comm, &send_requests[i]);
         // MPI_Isend(edge_buffers[i], d1 * d2, MPI_CHAR, rank, 0, grid_comm, &send_requests[i]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
 
     // do edge pass
@@ -451,7 +451,7 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 6], _cells_per_side[0], MPI_CHAR, rank, i + 6, grid_comm, &send_requests[i + 6]);
         // MPI_Isend(edge_buffers[i + 6], _cells_per_side[0], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 6]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 6 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 6 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
     for (int i = 0; i <= 2; i += 2)
     {
@@ -463,13 +463,13 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 10], _cells_per_side[1], MPI_CHAR, rank, i + 10, grid_comm, &send_requests[i + 10]);
         // MPI_Isend(edge_buffers[i + 10], _cells_per_side[1], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 10]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 10 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 10 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
 
         worker_coords[0] -= 2;
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 14], _cells_per_side[1], MPI_CHAR, rank, i + 14, grid_comm, &send_requests[i + 14]);
         // MPI_Isend(edge_buffers[i + 14], _cells_per_side[1], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 14]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 14 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 14 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
     for (int i = 0; i <= 2; i += 2)
     {
@@ -481,13 +481,13 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 11], _cells_per_side[2], MPI_CHAR, rank, i + 11, grid_comm, &send_requests[i + 11]);
         // MPI_Isend(edge_buffers[i + 11], _cells_per_side[2], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 11]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 11 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 11 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
 
         worker_coords[0] -= 2;
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 15], _cells_per_side[2], MPI_CHAR, rank, i + 15, grid_comm, &send_requests[i + 15]);
         // MPI_Isend(edge_buffers[i + 15], _cells_per_side[2], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 15]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 15 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 15 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
 
     // do corner pass
@@ -505,13 +505,13 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(&prev_grid[_cells_per_side[0] - 1][y][z], 1, MPI_CHAR, rank, i + 18, grid_comm, &send_requests[i + 18]);
         // MPI_Isend(&prev_grid[_cells_per_side[0] - 1][y][z], 1, MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 18]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 18 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 18 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
 
         worker_coords[0] -= 2;
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(&prev_grid[0][y][z], 1, MPI_CHAR, rank, i + 22, grid_comm, &send_requests[i + 22]);
         // MPI_Isend(&prev_grid[0][y][z], 1, MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 22]);
-        cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 22 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 22 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
     free(worker_coords);
 }
