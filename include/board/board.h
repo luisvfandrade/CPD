@@ -34,7 +34,12 @@ private:
     void receive_initial_grid(std::uint32_t &cells_per_side);
     void send_edges();
     void recv_edges();
-    void compute_edge_neighbors(std::uint64_t* generation_live_cells_counter);
+    void compute_edge_neighbors_0(std::uint64_t* generation_live_cells_counter);
+    void compute_edge_neighbors_1(std::uint64_t* generation_live_cells_counter);
+    void compute_edge_neighbors_2(std::uint64_t* generation_live_cells_counter);
+    void compute_edge_neighbors_3(std::uint64_t* generation_live_cells_counter);
+    void compute_edge_neighbors_4(std::uint64_t* generation_live_cells_counter);
+    void compute_edge_neighbors_5(std::uint64_t* generation_live_cells_counter);
 
 public:
     
