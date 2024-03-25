@@ -437,7 +437,7 @@ void Board::send_edges()
         int d2 = (i == 4 || i == 5) * _cells_per_side[1] + !(i == 4 || i == 5) * _cells_per_side[2];
         MPI_Isend(edge_buffers[i], d1 * d2, MPI_CHAR, rank, i, grid_comm, &send_requests[i]);
         // MPI_Isend(edge_buffers[i], d1 * d2, MPI_CHAR, rank, 0, grid_comm, &send_requests[i]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
 
     // do edge pass
@@ -451,7 +451,7 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 6], _cells_per_side[0], MPI_CHAR, rank, i + 6, grid_comm, &send_requests[i + 6]);
         // MPI_Isend(edge_buffers[i + 6], _cells_per_side[0], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 6]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 6 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 6 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
     for (int i = 0; i <= 2; i += 2)
     {
@@ -463,13 +463,13 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 10], _cells_per_side[1], MPI_CHAR, rank, i + 10, grid_comm, &send_requests[i + 10]);
         // MPI_Isend(edge_buffers[i + 10], _cells_per_side[1], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 10]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 10 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 10 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
 
         worker_coords[0] -= 2;
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 14], _cells_per_side[1], MPI_CHAR, rank, i + 14, grid_comm, &send_requests[i + 14]);
         // MPI_Isend(edge_buffers[i + 14], _cells_per_side[1], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 14]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 14 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 14 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
     for (int i = 0; i <= 2; i += 2)
     {
@@ -481,13 +481,13 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 11], _cells_per_side[2], MPI_CHAR, rank, i + 11, grid_comm, &send_requests[i + 11]);
         // MPI_Isend(edge_buffers[i + 11], _cells_per_side[2], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 11]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 11 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 11 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
 
         worker_coords[0] -= 2;
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(edge_buffers[i + 15], _cells_per_side[2], MPI_CHAR, rank, i + 15, grid_comm, &send_requests[i + 15]);
         // MPI_Isend(edge_buffers[i + 15], _cells_per_side[2], MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 15]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 15 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 15 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
 
     // do corner pass
@@ -505,13 +505,13 @@ void Board::send_edges()
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(&prev_grid[_cells_per_side[0] - 1][y][z], 1, MPI_CHAR, rank, i + 18, grid_comm, &send_requests[i + 18]);
         // MPI_Isend(&prev_grid[_cells_per_side[0] - 1][y][z], 1, MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 18]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 18 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 18 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
 
         worker_coords[0] -= 2;
         MPI_Cart_rank(grid_comm, worker_coords, &rank);
         MPI_Isend(&prev_grid[0][y][z], 1, MPI_CHAR, rank, i + 22, grid_comm, &send_requests[i + 22]);
         // MPI_Isend(&prev_grid[0][y][z], 1, MPI_CHAR, rank, 0, grid_comm, &send_requests[i + 22]);
-        //cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 22 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
+        // cout << "worker (" << _mpi_worker_coords[0] << ", " << _mpi_worker_coords[1] << ", " << _mpi_worker_coords[2] << ") sending buffer " << i + 22 << " to worker (" << worker_coords[0] << ", " << worker_coords[1] << ", " << worker_coords[2] << ")" << endl;
     }
     free(worker_coords);
 }
@@ -604,52 +604,6 @@ void Board::recv_edges()
 
 void Board::compute_edge_neighbors_0(std::uint64_t *generation_live_cells_counter)
 {
-    // edge 0
-    /*     for (std::uint32_t a = 0; a < _cells_per_side[1]; a++)
-            for (std::uint32_t b = 0; b < _cells_per_side[2]; b++)
-            {
-                int neighbor_counter = 0; // Counts the number of live neighboring cells.
-                bool break_flag = false;  // Serves as a break for the nested loops, while iterating through the neighbors.
-                int cell = prev_grid[_cells_per_side[0] - 1][a][b];
-
-                if (cell != 0)
-                {
-                    generation_live_cells_counter[cell - 1]++;
-
-                    // For each position of the cube, iterate through its neighbors.
-                    for (int dy = -1; dy <= 1 && !break_flag; dy++)
-                    {
-                        for (int dz = -1; dz <= 1; dz++)
-                        {
-                            int nx1 = x + 1;
-                            int nx2 = x - 1;
-                            int ny = y + dy;
-                            int nz = z + dz;
-
-                            // Only count if each neighbor is alive.
-                            neighbor_counter += (ny != -1 && ny != _cells_per_side[1] && nz != -1 && nz != _cells_per_side[2]) * (neighbors[0][ny * _cells_per_side[2] + nz] != 0); // Above layer. normal case
-                            neighbor_counter += (nz != -1 && nz != _cells_per_side[2]) * ((ny == -1) * (neighbors[13][nz] != 0) + (ny == _cells_per_side[1]) * (neighbors[11][nz] != 0)); // Above layer. y edges
-                            neighbor_counter += (ny != -1 && ny != _cells_per_side[1]) * ((nz == -1) * (neighbors[10][ny] != 0) + (nz == _cells_per_side[2]) * (neighbors[12][ny] != 0)); // Above layer. z edges
-                            neighbor_counter += (ny == -1 && nz == -1) * (neighbors[18][1] != 0) + (ny == -1 && nz == _cells_per_side[2]) * (neighbors[21][1] != 0) + (ny == _cells_per_side[1] && nz == -1) * (neighbors[19][1] != 0) + (ny == _cells_per_side[1] && nz == _cells_per_side[2]) * (neighbors[20][1] != 0); // Above layer. y&z edges
-
-                            neighbor_counter += prev_grid[nx2][ny][nz] != 0;                                                                                                      // Below Layer.
-                            neighbor_counter += !(dy == 0 && dz == 0) && prev_grid[nx2][ny][nz] != 0;                                                                             // Current layer.
-
-                            // Live cell dies.
-                            if (neighbor_counter > 13)
-                            {
-                                cell = 0;
-                                break_flag = true;
-                                break;
-                            }
-                        }
-                    }
-                    // Live cell dies.
-                    if (neighbor_counter <= 4)
-                        cell = 0;
-                }
-            }
-    */
     std::uint32_t x = _cells_per_side[0] - 1;
     std::uint32_t y;
     std::uint32_t z;
@@ -1044,6 +998,51 @@ void Board::compute_edge_neighbors_0(std::uint64_t *generation_live_cells_counte
             edge_buffers[0][y * _cells_per_side[2] + z] = cell;
             edge_buffers[11 + (i == 0) * 2][z] = cell;
         }
+    }
+
+    // process edge 18, 19, 20, 21
+    for (int i = 0; i < 4; i++)
+    {
+        y = (i == 1 || i == 2) * (_cells_per_side[1] - 1);
+        z = (i == 2 || i == 3) * (_cells_per_side[2] - 1);
+        int neighbor_counter = 0; // Counts the number of live neighboring cells.
+        bool break_flag = false;  // Serves as a break for the nested loops, while iterating through the neighbors.
+        int cell = prev_grid[x][y][z];
+        // Case where the cell is alive.
+        if (cell != 0)
+        {
+            generation_live_cells_counter[cell - 1]++;
+            for (int dy = -1; dy <= 1 && !break_flag; dy++)
+            {
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    int nx2 = x - 1;
+                    int ny = y + dy;
+                    int nz = z + dz;
+
+                    // Only count if each neighbor is alive.
+                    neighbor_counter += (neighbors[0][ny * _cells_per_side[2] + nz] != 0);      // Above layer.
+                    neighbor_counter += (prev_grid[nx2][ny][nz] != 0);                          // Below Layer.
+                    neighbor_counter += (!(dy == 0 && dz == 0) && prev_grid[nx2][ny][nz] != 0); // Current layer.
+
+                    // Live cell dies.
+                    if (neighbor_counter > 13)
+                    {
+                        cell = 0;
+                        break_flag = true;
+                        break;
+                    }
+                }
+            }
+        }
+        else
+        {
+        }
+        // Update the value of the cell, according to the rules.
+        grid[x][y][z] = cell;
+        edge_buffers[0][y * _cells_per_side[2] + z] = cell;
+        edge_buffers[10 + i][(i == 1 || i == 3) * z + (i == 0 || i == 2) * y] = cell;
+        edge_buffers[18 + i][0] = cell;
     }
 }
 
