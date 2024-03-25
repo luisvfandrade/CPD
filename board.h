@@ -24,7 +24,7 @@ class Board {
         int _id; // Field that contains the rank of the calling process.
         speciesInfo records[9]; // Field that contains the output data, after each generation.
 
-        MPI_Request req[4];
+        MPI_Request req[5];
 
     public:
         /** Constructor of a Board object.

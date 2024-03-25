@@ -25,8 +25,8 @@ void Board::simulate(std::uint64_t generation) {
 
     MPI_Isend(&(prev_grid[1][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id - 1 + _p) % _p, generation + 'F', MPI_COMM_WORLD, &req[0]); // Send first assigned x layer to the previous adjacent process.
     MPI_Isend(&(prev_grid[num_layers][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id + 1) % _p, generation + 'L', MPI_COMM_WORLD, &req[1]); // Send last assigned x layer to the next adjacent process.
-    MPI_Irecv(&(prev_grid[num_layers + 1][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id + 1) % _p, generation +'F', MPI_COMM_WORLD, &req[2]); // Receive first assigned x layer from the next adjacent process.
     MPI_Irecv(&(prev_grid[0][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id - 1 + _p) % _p, generation + 'L', MPI_COMM_WORLD, &req[3]); // Receive last assigned x layer from the previous adjacent process.
+    MPI_Irecv(&(prev_grid[num_layers + 1][0][0]), _cells_per_side * _cells_per_side, MPI_CHAR, (_id + 1) % _p, generation +'F', MPI_COMM_WORLD, &req[4]); // Receive first assigned x layer from the next adjacent process.
 
     // For each generation, iterate through every position of the cube. excluding edges
     for (int x = 2; x < num_layers; x++) {
@@ -127,9 +127,8 @@ void Board::simulate(std::uint64_t generation) {
         }
     }
 
-    MPI_Waitall(4, req, MPI_STATUSES_IGNORE); // Wait for all communication to complete
-
     for (int i = 0; i < 2; i++) {
+        MPI_Wait(&req[3 + i], MPI_STATUS_IGNORE);
         int x = (i==1)*num_layers + (i==0)*1;
         for (int y = 0; y < _cells_per_side; y++) {
             for (int z = 0; z < _cells_per_side; z++) {
@@ -221,6 +220,7 @@ void Board::simulate(std::uint64_t generation) {
     }
 
     MPI_Reduce(local_generation_records, generation_records, SPECIES, MPI_UINT64_T, MPI_SUM, 0, MPI_COMM_WORLD);
+    MPI_Waitall(2, req, MPI_STATUS_IGNORE);
 
     char *** aux_grid;
     aux_grid = grid;
