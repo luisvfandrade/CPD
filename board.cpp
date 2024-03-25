@@ -43,8 +43,8 @@ void Board::simulate(std::uint64_t generation) {
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
                         for (int dz = -1; dz <= 1 && !break_flag; dz++) {
-                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
-                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
+                            int nx1 = x + 1;
+                            int nx2 = x - 1;
                             int ny = (y + dy + _cells_per_side) % _cells_per_side;
                             int nz = (z + dz + _cells_per_side) % _cells_per_side;
 
@@ -71,8 +71,8 @@ void Board::simulate(std::uint64_t generation) {
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
                         for (int dz = -1; dz <= 1 && !break_flag; dz++) {
-                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
-                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
+                            int nx1 = x + 1;
+                            int nx2 = x - 1;
                             int ny = (y + dy + _cells_per_side) % _cells_per_side;
                             int nz = (z + dz + _cells_per_side) % _cells_per_side;
 
@@ -143,8 +143,8 @@ void Board::simulate(std::uint64_t generation) {
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
                         for (int dz = -1; dz <= 1; dz++) {
-                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
-                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
+                            int nx1 = x + 1;
+                            int nx2 = x - 1;
                             int ny = (y + dy + _cells_per_side) % _cells_per_side;
                             int nz = (z + dz + _cells_per_side) % _cells_per_side;
 
@@ -171,8 +171,8 @@ void Board::simulate(std::uint64_t generation) {
                     // For each position of the cube, iterate through its neighbors.
                     for (int dy = -1; dy <= 1 && !break_flag; dy++) {
                         for (int dz = -1; dz <= 1; dz++) {
-                            int nx1 = (x + 1 + _cells_per_side) % _cells_per_side;
-                            int nx2 = (x - 1 + _cells_per_side) % _cells_per_side;
+                            int nx1 = x + 1;
+                            int nx2 = x - 1;
                             int ny = (y + dy + _cells_per_side) % _cells_per_side;
                             int nz = (z + dz + _cells_per_side) % _cells_per_side;
 
