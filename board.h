@@ -23,8 +23,7 @@ class Board {
         int _p; // Field that contains the size of the group of processors.
         int _id; // Field that contains the rank of the calling process.
         speciesInfo records[9]; // Field that contains the output data, after each generation.
-
-        MPI_Request req[5];
+        MPI_Request req[4]; // Field that contains the status objects needed for process communication.
 
     public:
         /** Constructor of a Board object.

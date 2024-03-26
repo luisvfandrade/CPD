@@ -52,6 +52,11 @@ int main(int argc, char* argv[]) {
         MPI_Finalize();
         return 1;
     }
+    else if (cells_per_side < p) {
+        cerr << "Usage: The number of processes in the group must be equal or lower to cubeSide." << endl;
+        MPI_Finalize();
+        return 1;
+    }
     else if ((density_pop = stof(argv[3])) < 0 || density_pop > 1) {
         cerr << "Usage: initialDensity must be a float between 0 and 1." << endl;
         MPI_Finalize();
