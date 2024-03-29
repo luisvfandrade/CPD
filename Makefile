@@ -2,7 +2,7 @@
 CC := mpic++
 
 # Compiler flags
-CXXFLAGS := -O2 -g
+CXXFLAGS := -O2 -g -fopenmp
 
 # Source files
 SRCS := life3d-mpi.cpp board.cpp world_gen.cpp
